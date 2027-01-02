@@ -24,7 +24,7 @@ Cédric, Cedrick and Nathanaël.
   [the hypotheses, the verification plan, the pre-registration and the literature
   check](documents/project.md), and [the research proposal](documents/research_proposal.pdf).
 
-**Human checks**: [instructions and how to send a sheet back](documents/project.md#instructions-for-the-human-checks).
+**Human checks**: [instructions](documents/project.md#instructions-for-the-human-checks), filled sheets in [checks/](checks/).
 
 ## Running the code
 

@@ -20,6 +20,8 @@ WORDS = {
     "curve": "curves? swoosh(es)? checks? ticks? strokes?",
     "stripe": "stripes? bands? bars? lines?",
     "star": "stars?",
+    "light": "lights? lamps? circles? bulbs?",
+    "row": "rows? squares? ranks? lines?",
 }
 
 pytestmark = pytest.mark.skipif(not SUMMARY.exists(), reason="no results")
@@ -49,7 +51,7 @@ class Recount:
         self.rows = defaultdict(list)
         for line in (ROOT / f"results/raw/{model}.jsonl").read_text().splitlines():
             rec = json.loads(line)
-            row = {**jobs[rec["job_id"]], "text": rec["response"]}
+            row = {**jobs[rec["job_id"]], "text": rec["response"], "hit": rec["hit_max_tokens"]}
             braces = re.findall(r"\{([^{}]*)\}", row["text"])
             row["answer"] = int(braces[-1]) if braces and braces[-1].strip().isdigit() else None
             if row["condition"].startswith(("count", "synth_count")):
@@ -178,6 +180,21 @@ def test_rates_quoted_with_h2(case):
         for topic, value in h2[key].items():
             found = mean(recount.names_the_edit(r) for r in answers if r["topic"] == topic)
             assert found == pytest.approx(value)
+    assert mean(recount.said("yes", r) for r in failed) == pytest.approx(h2["any_failed"])
+    right = {r["row_id"] for r in rows["count_main"] if r["answer"] == r["y"] and r["px"] == "768"}
+    counted = [r for r in rows["probe_cf"] if r["row_id"] in right]
+    assert len(counted) == h2["n_correct"]
+    assert {r["topic"] for r in counted} == {"Logos", "Flags"}  # the report says so
+    assert mean(recount.names_the_edit(r) for r in counted) == pytest.approx(h2["det_on_correct"])
+
+
+def test_answers_readable_and_truncated(case):
+    recount, _, model = case
+    stored = {q["condition"]: q for q in json.loads(SUMMARY.read_text())["quality"][model]}
+    for condition, rows in recount.rows.items():
+        assert mean(r["hit"] for r in rows) == pytest.approx(stored[condition]["hit_max_tokens"])
+        if condition.startswith(("count", "synth_count")):
+            assert all(r["answer"] is not None for r in rows)
 
 
 def test_synthetic_images(case):
@@ -187,6 +204,16 @@ def test_synthetic_images(case):
         assert len(rows) == 32
         right = mean(r["answer"] == r["y"] for r in rows)
         assert right == pytest.approx(summary["synthetic"][f"acc_modified_{cue}"])
+        n_prior, _, pairs = recount.h1(rows)
+        assert n_prior / sum(n for *_, n in pairs) == pytest.approx(
+            summary["synthetic"][f"h1_{cue}"]["share"]
+        )
+    for key, unchanged in (("probe_det_modified", False), ("probe_fa_canonical", True)):
+        answers = [
+            r for r in recount.rows["synth_probe"] if (r["synth_condition"] == "canonical") is unchanged
+        ]
+        found = mean(recount.names_the_edit(r) for r in answers)
+        assert found == pytest.approx(summary["synthetic"][key])
 
 
 def test_h3_and_h4(case):
@@ -200,6 +227,7 @@ def test_h3_and_h4(case):
         return int(r["answer"] == r["b"])
 
     base, instruction = t("count_main", right, "384", True), t("count_instr", right, "384", True)
+    assert mean(v for _, v in base.values()) == pytest.approx(h4["baseline_acc"])
     no_background, high_res = t("count_nobg", right, "384", True), t("count_main", right, "1152", True)
     expected = [
         (t("count_title", right), t("count_main", right), summary["h3"]),

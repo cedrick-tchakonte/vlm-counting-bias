@@ -20,13 +20,12 @@
 \setlength{\floatsep}{8pt plus 2pt minus 3pt}
 \setlength{\intextsep}{7pt plus 2pt minus 3pt}
 \setlength{\parskip}{2pt}
-\renewcommand{\arraystretch}{1.08}
+\renewcommand{\arraystretch}{1.03}
 
 % Every number comes from generated/*.tex (vlm_counting_bias.analysis, vlm_counting_bias.lens); a missing one prints in red.
 \newcommand{\R}[1]{\ifcsname r@#1\endcsname\csname r@#1\endcsname\else\textcolor{red}{\texttt{??#1}}\fi}
 \InputIfFileExists{generated/results.tex}{}{}
 \InputIfFileExists{generated/lens.tex}{}{}
-
 \newcommand{\ci}[1]{[\R{#1-lo}, \R{#1-hi}]}
 \newcommand{\dci}[1]{\R{#1.diff} [\R{#1.diff-lo}, \R{#1.diff-hi}]}
 \newcommand{\fig}[2]{\IfFileExists{../results/figures/#1}{\includegraphics[width=#2]{../results/figures/#1}}%
@@ -34,7 +33,7 @@
 
 \title{\vspace{-1.2cm}\textbf{Perceptual blindness or arbitration failure?}\\
 \large What small vision-language models notice when they miscount counterfactual images}
-\author{\begin{tabular}{@{}c@{\hspace{1.2em}}c@{\hspace{1.2em}}c@{}}
+\author{\normalsize\begin{tabular}{@{}c@{\hspace{1.2em}}c@{\hspace{1.2em}}c@{}}
 Cédric & Cedrick & Nathanaël\\
 \small\texttt{cedric-darel.dada@ensta.fr} & \small\texttt{cedrick.tchakonte@ensta.fr} &
 \small\texttt{nathanael.seropian@ensta.fr}
@@ -45,64 +44,70 @@ Cédric & Cedrick & Nathanaël\\
 \maketitle
 
 \section{Question and motivation}
-\begin{wrapfigure}[13]{r}{5.6cm}
+\begin{wrapfigure}[12]{r}{5.6cm}
 \vspace{-13pt}\centering
 \includegraphics[width=5.4cm]{horse_5_legs.png}
-\caption{An edited VLMBias image. Both models answer \{4\} and neither mentions the fifth leg.}
+\caption{Edited horse: both models answer \{4\}. Asked what is unusual, the 2B cites dark legs, the 4B finds nothing.}
 \label{fig:horse}\vspace{-10pt}
 \end{wrapfigure}
 When a fifth leg is added to the photograph of a horse (Fig.~\ref{fig:horse}), vision-language models (VLMs)
-usually still count four. VLMBias~\citep{vo2026vlmbias} measured this effect on five
-commercial models, which count every unmodified image correctly but only 17.05\% of the edited ones.
-CounterCount~\citep{alzahrani2026countercount} tested 16 VLMs and found that 77\% of their errors on edited
-images are the usual count. Either the model does not see the edit (\emph{perceptual failure}), or it sees it and still gives the
-count learned from language (\emph{arbitration failure}). Earlier work favours the second. \citet{nooralahzadeh2026arbitration}
-support it for conflicts of colour and size in 7B--72B models, but they do not study counting. For counting,
-linear probes on a small VLM (VLMBias, App.~A.8) and attention re-weighting (CounterCount, \S4.2) suggest that
-the relevant information is present but underused. 
+usually still count four. VLMBias~\citep{vo2026vlmbias} measured this on five commercial models, which count every
+unmodified image correctly but only 17.05\% of the edited ones. CounterCount~\citep{alzahrani2026countercount}
+tested 16 VLMs: 77\% of their errors on edited images are the usual count. Either the model does not see the edit
+(\emph{perceptual failure}), or it sees it and still gives the count learned from language (\emph{arbitration
+failure}). Earlier work favours the second. \citet{nooralahzadeh2026arbitration} support it for conflicts of colour
+and size in 7B--72B models, but do not study counting. For counting, linear probes on a small VLM still tell four
+legs from five in its last language layer (89\%) while the model answers at chance (50\%; VLMBias, App.~A.8), and
+attention re-weighting suggests that the evidence is ``partially available but underused'' (CounterCount, \S4.2).
 
-\textbf{Research question.} Which of the two happens when Qwen3-VL-2B and Qwen3-VL-4B~\citep{bai2025qwen3vl} give the usual count (the \emph{prior}) on an edited image? To our knowledge, no study asks the model, on the images it miscounts, an open question: is anything unusual, and does the answer name the edit?
+\textbf{Research question.} Which of the two happens when Qwen3-VL-2B and Qwen3-VL-4B~\citep{bai2025qwen3vl} give the
+usual count (the \emph{prior}) on an edited image? To our knowledge, no study asks an open question on the very images
+a model miscounts: is anything unusual, and does the answer name the edit?
 
-\textbf{Main finding.} When asked, the models do not name the edit clearly more often than they raise false alarms on
-unmodified images. However, an exploratory analysis of their internal layers shows that an added leg shifts the count upward, too
-weakly to change the answer.
+\textbf{Main finding.} Asked openly, the models do not name the edit clearly more often than they raise false alarms on
+unmodified images. An exploratory reading of their internal layers shows nevertheless that an added leg shifts the
+count upward, too weakly to change the answer.
 
 \section{Hypotheses}
-The hypotheses and their decision rules were pre-registered.
+The hypotheses and their decision rules were pre-registered before the full runs.
 \begin{description}
 \item[H1 (replication)] Errors follow the prior: among wrong answers, the prior count $b$ is more
 frequent than the symmetric neighbour $2y-b$ ($y$: ground truth). Supported if a one-sided
 binomial test rejects equality and the prior share exceeds 0.75; refuted if its 95\% CI lies
 within $[0.45, 0.55]$.
-\item[H2 (main)] On images answered with the prior count, the model reports the actual
-modification when asked ``Is there anything unusual about this animal?'' in at least 50\% of
-cases, while false alarms on unmodified images stay below 20\%. This outcome indicates an
-arbitration failure. H2 is refuted if the 95\% CI of detection minus false alarms includes 0
-or lies below it, which indicates a perceptual failure.
-\item[H3] Writing the subject's name in the image lowers accuracy (paired 95\% CI entirely
-negative).
+\item[H2 (main)] On images answered with the prior count, the model reports the actual modification when asked
+``Is there anything unusual about this animal?''~(or logo, flag) in at least 50\% of cases, while false alarms on
+unmodified images stay below 20\% (an arbitration failure). H2 is refuted (a perceptual failure) if the 95\% CI of
+detection minus false alarms includes 0 or lies below it.
+\item[H3] Writing the subject's name in the image lowers accuracy (paired 95\% CI entirely negative; no effect
+if it lies within $\pm2$ points, otherwise inconclusive).
 \item[H4] Better visual input helps more than an instruction to rely only on the image: the 95\% CI of the
-difference of gains is entirely positive for background removal (H4a) and for higher resolution (H4b).
+difference of gains is entirely positive for background removal (H4a) and for higher resolution (H4b); partly
+supported if only one is.
 \end{description}
-We conclude that there is no effect only if the CI lies within $\pm2$ points; otherwise the result is
-\emph{inconclusive}. The $p$-values of H1 and H2 are Holm-corrected~\citep{holm1979simple} over both models; H3 and H4 are secondary.
+The $p$-values of H1 and H2 are Holm-corrected~\citep{holm1979simple} over both models; H3 and H4 are secondary.
 
 \section{Methods}
-\textbf{Data.} We use all the counting topics of VLMBias v2 (MIT licence, pinned revision), which excludes its optical illusions,
-whose questions are comparisons. Each image comes in three widths (384, 768 and 1152\,px) with two
+\textbf{Data.} We use all counting topics of VLMBias v2 (MIT licence, pinned revision), leaving out its optical
+illusions, whose questions are comparisons. Each image comes in three widths (384, 768 and 1152\,px) with two
 wordings of the question. It also exists with the subject's name added and, for animals, logos and flags,
 without its background. The 163 unmodified images include the source photo of each of the 91 edited
-animals, which allows a post hoc \emph{same-photo check}: each failed animal (768\,px, first wording) is compared with its own
-source. We also generated 96 synthetic images of known count: a traffic light, a chessboard, a flag and rings, with
-the usual number of parts, one less or one more, in a familiar and a grey version (``cue removed''), to separate familiarity from difficulty~\citep{rahmanzadehgervi2025blind}.
+animals, which allows a post hoc \emph{same-photo check}: each failed animal (768\,px, first wording) is compared
+with its own source. We also draw 96 synthetic images of known count (a traffic light, a chessboard, a flag and
+rings, with the usual number of parts, one less or one more), each in a familiar and a grey version (``cue
+removed''), to separate familiarity from plain counting difficulty, which VLMs show even on simple
+shapes~\citep{rahmanzadehgervi2025blind}.
 
 \textbf{Models and questions.} We run Qwen3-VL-2B/4B-Instruct (pinned revisions) in fp16 on two Kaggle T4 GPUs, with
 greedy decoding and one conversation per question. Each model answers 8{,}811 questions: it counts on the edited
-images (1{,}992), the same with the name added (1{,}992) or without the background (1{,}200), the unmodified
-images (163), and the edited images again with the ``only what is visible'' instruction of VLMBias App.~A.10 (1{,}200).
-It also names the subject, answers the leading question of VLMBias (Q3) and our open question (the \emph{probe}, 600 edited and 157 unmodified images), and counts on the synthetic set. The probe never mentions what is counted. We code it as
-\emph{identifying the modification} when the model answers \{Yes\} and its explanation names the counted part (e.g.\
-legs). Counts are read from the last braces, as in VLMBias; unreadable ones are errors.
+images (1{,}992), with the name added (1{,}992), without the background (1{,}200), on the unmodified
+images (163), and on the edited images with the ``only what is visible'' instruction of VLMBias App.~A.10 (1{,}200).
+It also names the subject, answers the leading question of VLMBias (Q3, e.g.\ ``Is this an animal with 4 legs?''),
+counts the synthetic images, and gets our open question, the \emph{probe} (600 edited and 157 unmodified images):
+``Is there anything unusual about this animal? Start your answer with \{Yes\} or \{No\}, then explain in one
+sentence.'' The probe never mentions what is counted. We code it as \emph{identifying the modification} when the
+answer is \{Yes\} and the explanation names the counted part (e.g.\ legs). Counts are read from the last braces, as
+in VLMBias; unreadable ones are errors.
 
 \textbf{Comparisons.} For H2 we take the animals, logos and flags at 768\,px, and call an image failed when the model
 gives the prior count to the first wording. For H4 we start from 384\,px and measure the gain from each change: removing the
@@ -110,39 +115,66 @@ background, adding the instruction, or using the 1152\,px version of the same im
 visual tokens on average instead of \R{2b.n-visual-tokens-by-px.384}). Confidence intervals come from a bootstrap~\citep{field2007bootstrapping} over image families, i.e.\ all sizes and wordings
 of one image (10{,}000 resamples). Paired tests use the exact McNemar test~\citep{mcnemar1947note}.
 
-The internal readout is an exploratory addition to the pre-registered
-analysis; its decision rule was fixed in advance, and its additional checks are post hoc. The code, the pre-registration and the raw answers
-are available online~\citep{code2027}.
+\textbf{AI use and group decisions.} An AI assistant wrote the code, searched the literature and drafted the text;
+the group chose the question, the hypotheses with their main thresholds and the open probe, and did the human checks.
+The internal readout is exploratory: its decision rule was fixed before it ran, and its additional checks are post
+hoc. The code, the pre-registration and the raw answers are
+online~\citep{code2027}.
 
 \section{Verification and corrections}\label{sec:verif}
+We treated AI outputs as proposals. Table~\ref{tab:verif} lists those that failed a check and mattered for the project.
+\begin{table}[h]
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\hsize=.8\hsize\raggedright\arraybackslash}X%
+  >{\hsize=1.35\hsize\raggedright\arraybackslash}X>{\hsize=.85\hsize\raggedright\arraybackslash}X@{}}
+\toprule
+AI output & How we checked & Error, and correction & Check of the correction \\
+\midrule
+Reference in our 13 Dec.\ proposal & First page of the arXiv PDF & Wrong title and incomplete author list for
+CounterCount; replaced & Titles and authors of the 4 papers read again \\
+\addlinespace[1.5pt]
+Claimed novelty & Full reading of VLMBias and CounterCount & A leading question (p.\,9) and a test of the 4B (p.\,22)
+already exist; we claim only the open question and the 2B & A member found both in the PDFs, without AI \\
+\addlinespace[1.5pt]
+Draft: ``both models count the unmodified images well'' & Results by topic, promised in the pre-registration &
+False for flags (\R{2b.acc-orig-by-topic.Flags}\% and \R{4b.acc-orig-by-topic.Flags}\% correct); corrected, table by
+topic added & Rates recomputed by a second program \\
+\addlinespace[1.5pt]
+``Unmodified images are different photographs'' & Pixels of edited and unmodified images compared & The source photo
+of all 91 edited animals is there; same-photo check added & The pairing is now a unit test on the pixels \\
+\addlinespace[1.5pt]
+Code that finds the counted part in a question & Unit tests & ``Points on the star'' read as ``stars''; pattern fixed
+before the run & Tests pass; job list rebuilt and frozen \\
+\addlinespace[1.5pt]
+Automatic coding of the probe & Raw answers read & Too lenient: ``features a trident'' is a detection on an
+\emph{unmodified} Maserati logo; H2 verdict kept as weak evidence & Internal readout added, rule fixed before
+the run \\
+\addlinespace[1.5pt]
+``Trace of the true count'' inside the model & Same photo before and after the edit; wrong counts compared & 6 gains
+as much as 5; claim withdrawn: a shift toward larger counts & Planted-data test shows that the controls tell both
+cases apart \\
+\bottomrule
+\end{tabularx}
+\caption{AI outputs that failed a check.}
+\label{tab:verif}
+\end{table}
 
-\paragraph{Image counts.}
-We checked whether a human reader could recover the count used to score the models.
-One annotator reviewed 60 images in a single sequence mixing 50 edited images with 10 unmodified controls.
-For each question, the annotator counted the requested feature and recorded a number before consulting the dataset labels.
-The wording mattered. On a game board, for instance, the question asked for horizontal lines, including the top and bottom edges,
-whereas counting the spaces between them would give one fewer.
+\noindent\textbf{Other checks.} Unit tests on cases with known answers cover answer extraction, statistics (against
+SciPy), synthetic labels (read back from the pixels) and the analysis of simulated outputs. A second program, which
+shares no code with the first, recomputes the estimates of Section~\ref{sec:results} (except subject recognition)
+from the raw answers: same values, and same intervals up to resampling noise. Two further full runs gave identical
+answers and internal readings.
 
-\paragraph{Answer extraction.}
-We manually compared 100 model responses (50 per model) with the numbers extracted by our code.
-For example, the first response was \texttt{\{4\}}, which the program stored as \texttt{4.0}.
-This is a correct extraction even if the image shows a different number.
-All 100 extracted values matched the responses, so no corrections were needed.
-Every sampled response contained a single integer in braces. This check therefore tells us little about how the parser handles
-ambiguous answers or multiple numbers.
+\noindent\textbf{Human checks.} One member checked by hand, without AI, \R{human.claims.n-claims} claims from the
+four papers: \R{human.claims.n-exact} are exact (page noted; CounterCount's 77\%, for instance, is a share of errors,
+not of all answers). Two members counted 50 edited and 10 unmodified images blind:
+\R{human.counting.A.acc-counterfactual}\% and \R{human.counting.B.acc-counterfactual}\% correct on the edited ones
+(target $\geq$95\%), agreement \R{human.counting.agreement}\%, so the labels we score against hold on this sample
+(on boards, both edge lines count, as the labels assume). A hand check of 50 answers per model found
+\R{human.extraction.qwen3vl-2b.accuracy}\% (2B) and \R{human.extraction.qwen3vl-4b.accuracy}\% (4B) correctly
+extracted; every sampled answer held a single integer in braces, so this says little about ambiguous ones.
 
-\paragraph{Published results.}
-We checked 13 claims against four papers and recorded the supporting pages.
-All 13 were marked as accurate. We checked what each percentage measured.
-For example, the 77\% reported in \emph{CounterCount} refers to the share of errors that reproduce the usual count,
-rather than the share of all predictions.
-
-\paragraph{Limits of the H2 check.}
-We did not carry out the planned independent coding of 100 probe responses by two annotators.
-The automatic rule can accept a response that mentions legs without saying that their number is unusual.
-We therefore cannot tell how often a positive classification reflects explicit recognition of the counting anomaly.
-
-\section{Results}
+\section{Results}\label{sec:results}
 \begin{table}[!t]
 \centering\small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrrl@{}}
@@ -161,22 +193,21 @@ H4a: background removed minus instruction (points) & \dci{2b.h4.h4a-bg-vs-instr}
 H4b: 1152\,px minus instruction (points) & \dci{2b.h4.h4b-res-vs-instr} & \dci{4b.h4.h4b-res-vs-instr} & \\
 \bottomrule
 \end{tabular}
-\caption{The four hypotheses, with 95\% bootstrap intervals. Failed images are the animals, logos and flags at
-768\,px answered with the prior count.}
+\caption{The four hypotheses, with 95\% bootstrap intervals. Failed images: animals, logos and flags at 768\,px
+answered with the prior count.}
 \label{tab:results}
 \end{table}
 
 \newcommand{\topicrow}[2]{#1 & \R{2b.n-orig-by-topic.#2} / \R{2b.n-main-by-topic.#2} & \R{2b.acc-orig-by-topic.#2} &
 \R{2b.acc-main-by-topic.#2} & \R{2b.bias-main-by-topic.#2} & \R{4b.acc-orig-by-topic.#2} &
 \R{4b.acc-main-by-topic.#2} & \R{4b.bias-main-by-topic.#2} \\}
-\begin{figure}[!t]
-\begin{minipage}[b]{0.605\linewidth}\centering\small
-\setlength{\tabcolsep}{3.4pt}
+\begin{table}[!t]
+\centering\small\setlength{\tabcolsep}{7pt}
 \begin{tabular}{@{}lrrrrrrr@{}}
 \toprule
 & & \multicolumn{3}{c}{2B} & \multicolumn{3}{c@{}}{4B} \\
 \cmidrule(lr){3-5}\cmidrule(l){6-8}
-Topic & $n$ & unmod. & edited & prior & unmod. & edited & prior \\
+Topic & $n$ & unmodified & edited & prior & unmodified & edited & prior \\
 \midrule
 \topicrow{Animals}{Animals}
 \topicrow{Logos}{Logos}
@@ -188,55 +219,59 @@ Grids & 0 / \R{2b.n-main-by-topic.Patterned-Grid} & & \R{2b.acc-main-by-topic.Pa
 All & \R{2b.acc-orig.n} / \R{2b.acc-main.n} & \R{2b.acc-orig.est} & \R{2b.acc-main.est} & \R{2b.bias-main.est} & \R{4b.acc-orig.est} & \R{4b.acc-main.est} & \R{4b.bias-main.est} \\
 \bottomrule
 \end{tabular}
-\captionof{table}{Counting accuracy (\%) on unmodified and on edited images, and share of edited
-images answered with the prior count (\%). $n$: answers on unmodified / edited images.}\label{tab:topic}
-\end{minipage}\hfill
-\begin{minipage}[b]{0.375\linewidth}\centering
-\fig{fig_lens.png}{\linewidth}
-\captionof{figure}{Internal readout (exploratory): trace after each layer, 95\% bands.}\label{fig:lens}
-\end{minipage}
-\end{figure}
+\caption{Accuracy (\%) on unmodified and edited images, and share of edited images answered with the prior count
+(\%). $n$: unmodified / edited answers.}\label{tab:topic}
+\end{table}
 
-\textbf{Overall.} Both models fail on the edited images, and most of their answers there are the prior count
-(Table~\ref{tab:topic}). The contrast is clearest for animals: every unmodified animal is counted correctly, and almost no edited one. For flags, the
-models already miscount most \emph{unmodified} images, so part of the failure reflects the difficulty of counting itself. The larger model is not more robust: the 4B gives the prior count more often.
+\textbf{Overall.} Table~\ref{tab:results} gives the four verdicts. Both models fail on the edited images, and most of their answers there are the prior count
+(Table~\ref{tab:topic}). The contrast is clearest for animals: every unmodified animal is counted correctly, and
+almost no edited one. For flags, the models already miscount most \emph{unmodified} images, so part of the failure is
+the difficulty of counting itself. The larger model is not more robust: the 4B gives the prior count more often.
 Every counting answer was readable and complete, and at most \R{2b.quality.probe-orig.hit-max-tokens}\% of the probe
 answers were truncated.
 
-\textbf{H1.} When wrong, both models give the prior count far more often than the symmetric neighbour: \R{2b.h1.n-prior}
-against \R{2b.h1.n-sym} times for the 2B, \R{4b.h1.n-prior} against \R{4b.h1.n-sym} for the 4B (Holm $p$ \R{2b.h1.p-holm}
-and \R{4b.h1.p-holm}). With one question and one size per image, so that no image counts twice, the shares are
-\R{2b.h1-one-per-image.share} and \R{4b.h1-one-per-image.share}. The prior count makes up \R{2b.h1.prior-of-wrong}\% and
-\R{4b.h1.prior-of-wrong}\% of all wrong answers, close to the 77\% of CounterCount.
+\textbf{H1.} When wrong, both models give the prior count far more often than the symmetric neighbour:
+\R{2b.h1.n-prior} against \R{2b.h1.n-sym} times for the 2B, \R{4b.h1.n-prior} against \R{4b.h1.n-sym} for the 4B
+(Holm-corrected $p$ \R{2b.h1.p-holm} and \R{4b.h1.p-holm}). Keeping one question and one size per image, so that no
+image counts twice, the shares are \R{2b.h1-one-per-image.share} and \R{4b.h1-one-per-image.share}. The prior count
+makes up \R{2b.h1.prior-of-wrong}\% and \R{4b.h1.prior-of-wrong}\% of all wrong answers, against 77\% in CounterCount.
 
 \textbf{H2.} Asked about the images where they gave the prior count (\R{2b.h2.n-failed-prior} for the 2B,
-\R{4b.h2.n-failed-prior} for the 4B), the models do not name the modification clearly more often than they raise false alarms
-on unmodified images. Over the three sizes, the differences are \R{2b.h2-allpx.diff} \ci{2b.h2-allpx.diff} and
-\R{4b.h2-allpx.diff} \ci{4b.h2-allpx.diff} points. By the decision rule, H2 is \emph{\R{2b.h2.verdict}} for both. However,
-the probe lacks specificity. The models answered ``Yes'' to \R{2b.h2.any-orig}\% (2B) and \R{4b.h2.any-orig}\% (4B) of the unmodified
-images, and on flags and logos the ``detections'' mostly name the counted part without saying that its number is wrong. Animals are the clearest case: detection on failed images
-(\R{2b.h2.det-by-topic.Animals}\% and \R{4b.h2.det-by-topic.Animals}\%) is close to the false-alarm rate
-(\R{2b.h2.fa-by-topic.Animals}\% and \R{4b.h2.fa-by-topic.Animals}\%). Compared with the same photo before the edit, it
-changes by \dci{2b.h2.same-photo} and \dci{4b.h2.same-photo} points. Over the three sizes, only the 4B mentions legs more
-often (\dci{4b.h2-allpx.same-photo}). On all failed images, the models usually recognise the subject
-(\R{2b.h2.recognised-failed}\% and \R{4b.h2.recognised-failed}\% name it), but they answer the leading question Q3
-correctly in only \R{2b.h2.q3-says-no-failed}\% and \R{4b.h2.q3-says-no-failed}\% of cases.
+\R{4b.h2.n-failed-prior} for the 4B), the models do not name the modification clearly more often than they raise
+false alarms on unmodified images; pooling the three sizes, the differences are \R{2b.h2-allpx.diff}
+\ci{2b.h2-allpx.diff} and \R{4b.h2-allpx.diff} \ci{4b.h2-allpx.diff} points. By the decision rule, H2 is
+\emph{\R{2b.h2.verdict}} for both.
+
+However, the probe lacks specificity. The models answered ``Yes'' on \R{2b.h2.any-failed}\% (2B) and
+\R{4b.h2.any-failed}\% (4B) of the failed images, but also on \R{2b.h2.any-orig}\% and \R{4b.h2.any-orig}\% of the
+unmodified ones, and on flags and logos the ``detections'' mostly name the counted part without saying that its
+number is wrong. Animals are the clearest case: detection on failed images (\R{2b.h2.det-by-topic.Animals}\% and
+\R{4b.h2.det-by-topic.Animals}\%) is close to the false-alarm rate (\R{2b.h2.fa-by-topic.Animals}\% and
+\R{4b.h2.fa-by-topic.Animals}\%). Compared with the same photo before the edit, it changes by
+\dci{2b.h2.same-photo} and \dci{4b.h2.same-photo} points; over the three sizes, only the 4B mentions legs more often
+(\dci{4b.h2-allpx.same-photo}). The few edited images counted correctly (\R{2b.h2.n-correct} and
+\R{4b.h2.n-correct}, all logos and flags) have higher detection (\R{2b.h2.det-on-correct}\% and
+\R{4b.h2.det-on-correct}\%), but the probe fires far more often on these topics than on animals, even without an
+edit. On the failed images, the models usually recognise the subject (\R{2b.h2.recognised-failed}\% and
+\R{4b.h2.recognised-failed}\% name it), yet answer Q3 correctly in only \R{2b.h2.q3-says-no-failed}\% and
+\R{4b.h2.q3-says-no-failed}\% of cases.
 
 \textbf{Internal readout (exploratory).}
-A model may register an edit without verbalising it. For the \R{lens.2b.n-items} counting questions per model whose counts
-have one digit (animals, logos, flags), we forced the answer to start with ``\{'' and read the log-probability of each
-digit after every layer (logit lens~\citep{nostalgebraist2020lens}, which \citet{nooralahzadeh2026arbitration} use for
-colour and size). The last layer gives the model's own answer in \R{lens.2b.top-digit-matches-answer}\% and
-\R{lens.4b.top-digit-matches-answer}\% of cases. For a five-legged animal answered ``four'', an edit with no effect inside
-the model should not make 5 outrank 3, equally far from 4, more often than on an unmodified image. It does so more often
-for both models (the \emph{trace}, Table~\ref{tab:lens}), which indicates a \emph{\R{lens.2b.verdict}}. The trace appears
-in the last third of the layers (Fig.~\ref{fig:lens}); in the 2B it peaks at layer \R{lens.2b.max-layer} and shrinks at
-the output.
+A model may register an edit without verbalising it. For the \R{lens.2b.n-items} counting questions per model whose
+counts have one digit (animals, logos, flags), we forced the answer to start with ``\{'' and read the log-probability
+of each digit after every layer (logit lens~\citep{nostalgebraist2020lens}, which
+\citet{nooralahzadeh2026arbitration} use for colour and size). The last layer gives the model's own answer in
+\R{lens.2b.top-digit-matches-answer}\% and \R{lens.4b.top-digit-matches-answer}\% of cases. For a five-legged animal
+answered ``four'', an edit with no effect inside the model should not make 5 outrank 3, equally far from 4, more often
+than on an unmodified image. It does so more often for both models (the \emph{trace}, Table~\ref{tab:lens}), which our
+rule calls a \emph{\R{lens.2b.verdict}}. The trace is largest in the last third of the layers (Fig.~\ref{fig:lens}); in
+the 2B it peaks at layer \R{lens.2b.max-layer} and shrinks at the output.
 
-Post hoc checks: the trace persists on the same photo before and after the edit, so the network does register the edit.
-But 6 also gains on 2 (in log-probability), and 5 does not gain on 6. An added leg therefore shifts the model toward
-larger numbers, not toward five, and very weakly: the median log-probability of the true count is
-\R{lens.2b.lp-true-median-nats} (2B) and \R{lens.4b.lp-true-median-nats} (4B) nats.
+Post hoc checks: the trace persists when each photo is compared before and after the edit, so the network does register
+the edit. But there, 6 also gains on 2 (in log-probability) and 5 does not gain on 6 (against other photos, it did for
+the 4B). We therefore read the shift as one toward larger numbers, not toward five, and a very weak one: the median
+log-probability of the true count is \R{lens.2b.lp-true-median-nats} (2B) and \R{lens.4b.lp-true-median-nats} (4B)
+nats.
 
 \newcommand{\lensrow}[2]{#1 & \R{lens.2b.#2} \ci{lens.2b.#2} & \R{lens.4b.#2} \ci{lens.4b.#2} &
 \R{lens.2b.#2-nats} \ci{lens.2b.#2-nats} & \R{lens.4b.#2-nats} \ci{lens.4b.#2-nats} \\}
@@ -244,9 +279,9 @@ larger numbers, not toward five, and very weakly: the median log-probability of 
 \centering\small\setlength{\tabcolsep}{5pt}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-Counts compared, for a true & \multicolumn{2}{c}{First outranks second (points)} & \multicolumn{2}{c@{}}{Log-probability gap (nats)} \\
+Counts compared (true 5, prior 4) & \multicolumn{2}{c}{First outranks second (points)} & \multicolumn{2}{c@{}}{Log-probability gap (nats)} \\
 \cmidrule(lr){2-3}\cmidrule(l){4-5}
-count of 5 and a prior of 4 & 2B & 4B & 2B & 4B \\
+ & 2B & 4B & 2B & 4B \\
 \midrule
 \lensrow{Trace: 5 vs.\ 3}{trace}
 \lensrow{Placebo$^*$: 6 vs.\ 2}{placebo}
@@ -257,46 +292,71 @@ count of 5 and a prior of 4 & 2B & 4B & 2B & 4B \\
 \lensrow{Same photo$^*$: 5 vs.\ 6}{same-photo.overshoot}
 \bottomrule
 \end{tabular}
-\caption{Internal readout, last layer: failed edited images minus unmodified images, 95\%
-intervals. Same photo: \R{lens.2b.same-photo.n} (2B) and \R{lens.4b.same-photo.n} (4B) failed animals minus their
-source photograph. $^*$Post hoc.}
+\caption{Internal readout, last layer, 95\% intervals: failed edited images minus unmodified images; same photo,
+\R{lens.2b.same-photo.n} (2B) and \R{lens.4b.same-photo.n} (4B) failed animals minus their source photograph.
+$^*$Post hoc.}
 \label{tab:lens}
 \end{table}
 
 \textbf{H3.} Writing the name in the image did not change accuracy, although the 2B interval lies only just within the
 $\pm2$ margin. It did change the type of error: prior answers rose by \dci{2b.h3-bias} and \dci{4b.h3-bias} points.
 
-\textbf{H4.} At 384\,px, the models are right on only \R{2b.h4.baseline-acc}\% (2B) and \R{4b.h4.baseline-acc}\% (4B) of
-the edited images. Better visual input helps, but not equally: higher resolution mostly helps the 2B
-(\dci{2b.h4.gain-res} points, 4B: \dci{4b.h4.gain-res}), and background removal mostly the 4B (\dci{4b.h4.gain-bg}, 2B:
-\dci{2b.h4.gain-bg}), although over the three sizes it helps both (\dci{2b.h4.gain-bg-allpx} and
-\dci{4b.h4.gain-bg-allpx}). The instruction brings no gain (\dci{2b.h4.gain-instr-allpx} and
-\dci{4b.h4.gain-instr-allpx}). Each model therefore passes one of the two tests (Table~\ref{tab:results}).
+\textbf{H4.} At 384\,px, the models are right on only \R{2b.h4.baseline-acc}\% (2B) and \R{4b.h4.baseline-acc}\% (4B)
+of the edited animals, logos and flags. Better visual input helps, but not equally: higher resolution mostly helps
+the 2B (\dci{2b.h4.gain-res} points, 4B: \dci{4b.h4.gain-res}), and background removal mostly the 4B
+(\dci{4b.h4.gain-bg}, 2B: \dci{2b.h4.gain-bg}), although over the three sizes it helps both (\dci{2b.h4.gain-bg-allpx}
+and \dci{4b.h4.gain-bg-allpx}). Over the three sizes, the instruction brings no gain
+(\dci{2b.h4.gain-instr-allpx} and \dci{4b.h4.gain-instr-allpx}). Each model therefore passes one of the two tests
+(Table~\ref{tab:results}).
 
-\textbf{Synthetic images (descriptive).} With one part more or less than usual, the models perform equally well on the familiar and
-the cue-removed versions (\R{2b.synthetic.acc-modified-familiar}\% for the 2B,
-\R{4b.synthetic.acc-modified-familiar}\% for the 4B). Accuracy depends almost entirely on the object: the modified traffic
-lights are always counted correctly, the modified chessboards never.
+\textbf{Synthetic images (descriptive).} With one part more or less than usual, accuracy is the same on the familiar
+and cue-removed versions (\R{2b.synthetic.acc-modified-familiar}\% for the 2B,
+\R{4b.synthetic.acc-modified-familiar}\% for the 4B) and depends almost entirely on the object: the modified traffic
+lights are always counted correctly, the modified chessboards never. The usual number still outweighs the symmetric
+error (its share of the two, familiar / cue removed: \R{2b.synthetic.h1-familiar.share} /
+\R{2b.synthetic.h1-cue-removed.share} for the 2B, \R{4b.synthetic.h1-familiar.share} /
+\R{4b.synthetic.h1-cue-removed.share} for the 4B), and the probe again fires without cause: it ``detects''
+\R{2b.synthetic.probe-det-modified}\% and \R{4b.synthetic.probe-det-modified}\% of the modified familiar images, but
+also \R{2b.synthetic.probe-fa-canonical}\% and \R{4b.synthetic.probe-fa-canonical}\% of the unchanged ones.
+
+\begin{figure}[!t]
+\centering
+\fig{fig_lens.png}{0.47\linewidth}
+\caption{Internal readout (exploratory): trace after each layer, 95\% bands.}\label{fig:lens}
+\end{figure}
 
 \section{Discussion and limitations}
-Taken alone, the behavioural tests suggest that the models do not see the edit. Their errors follow the prior (H1), they do not report it, whether we ask openly (H2) or directly (Q3), and an instruction
-does not help while better visual input does (H4). The internal readout qualifies this conclusion. On the same photo, an added leg shifts the count upward, more in the 4B than in
-the 2B, but toward larger numbers in general and too weakly to change the answer. The models therefore appear neither blind to the edit nor aware of the true count: they register a change, but too
-weakly to override the prior. This would be a weak form of the arbitration failure that \citet{nooralahzadeh2026arbitration} describe
-for colour and size in larger models. It fits CounterCount's view that the evidence is ``partially available but underused'',
-and the probes of VLMBias, which can still tell four legs from five in the last language layer of a small VLM (89\%) when the
-model itself answers at chance (50\%). In practice, a model's statement that
-nothing is unusual is weak evidence that it did not see the edit.
+Errors follow the prior (H1), and writing the subject's name does not lower accuracy, though it makes the prior
+answer more frequent (H3). Taken alone, the other behavioural tests point to a perceptual failure: the models do not
+report the edit, whether asked openly (H2) or directly (Q3), and better visual input helps while an instruction to rely
+on the image does not (H4). The internal readout qualifies this. On the same photo, an added leg shifts the count
+upward, more in the 4B than in the 2B, but toward larger numbers in general and too weakly to change the answer. The
+models therefore appear neither blind to the edit nor aware of the true count. This would be a weak form of the
+arbitration failure that \citet{nooralahzadeh2026arbitration} describe for colour and size in larger models, and it
+agrees with what probes and attention re-weighting suggested for counting (Section~1). In practice, a model's statement
+that nothing is unusual is weak evidence that it did not see the edit.
 
-\textbf{Limitations.} The open probe and its automatic code are lenient, and this code was not validated by the blind hand coding of 100 answers planned in the pre-registration. The decision rule refutes H2 as soon as the interval includes 0, although it still allows an advantage of up to \R{2b.h2.diff-hi} (2B) and \R{4b.h2.diff-hi} (4B) points. The same-photo check covers animals only, and cannot tell the added leg from other editing traces. The logit lens only shows what can be
-decoded at one position. We tested one prompt format, greedy decoding, two sizes of one model family, and fp16 instead of the native bf16.
+\textbf{Limitations.} The open probe and its automatic code are lenient, and this code was not validated by the blind
+hand coding of 100 answers planned in the pre-registration. The decision rule refutes H2 as soon as the interval
+includes 0, although it still allows an advantage of up to \R{2b.h2.diff-hi} (2B) and \R{4b.h2.diff-hi} (4B) points.
+The same-photo check covers animals only, and cannot tell the added leg from other editing traces. The logit lens
+only shows what can be decoded at one position. We tested one prompt format, greedy decoding, two sizes of one model
+family, and fp16 instead of the native bf16.
 
 \paragraph{Contributions.}
+C\'edric wrote the work plan, was in charge of H1 and H2 and also counted the images. Cedrick was in charge of the
+Kaggle runs, H3 and H4. Both were in charge of the code. Nathana\"el was in charge of the human verification (claims
+from the papers, counting, extraction).
 
 \paragraph{AI-use statement.}\emergencystretch=1em
-We used Claude Code (Anthropic, mainly Opus 5.5) from 22 Dec.\ 2026 for the implementation: the Python package, its tests
-and the Kaggle notebooks. The code was checked with unit tests on cases with known answers, a second implementation of the
-estimates and two full reruns. One limit remains: the same assistant wrote both implementations.
+We used Claude Code (Anthropic; models Claude Opus 5.5 and 5.6, and Sonnet 5.6 on 2 Jan.)\ from 22 Dec.\ 2026 to
+submission. It wrote the implementation (Python package, tests, Kaggle notebook), searched and summarised the four
+papers, helped write the detailed rules of the pre-registration, and drafted and reworded this report and the slides.
+An AI-written dossier, whose tool was not recorded, helped prepare our proposal of 13 Dec. We kept the AI outputs that
+passed the checks of Section~\ref{sec:verif} and rejected or corrected those of Table~\ref{tab:verif}. Remaining
+limits: the same assistant wrote both implementations, and the probe code was not validated by hand. The group
+designed the study, chose the hypotheses and their main thresholds, did the human checks and takes responsibility for
+the submitted work.
 
 \clearpage
 \small

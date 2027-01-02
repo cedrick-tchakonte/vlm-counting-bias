@@ -67,19 +67,6 @@ in the verdict column.
 `extraction_correct_yes_no` (required everywhere); if `no`, the true number in
 `what_the_model_actually_answered`.
 
-### Sending a sheet back from the GitHub website
-
-1. Accept the invitation received by e-mail, then open the repo.
-2. **Get your sheet**: open the folder, click the `.csv` file, then the download icon. Images show
-   up when you click on them.
-3. **Fill it in** with Excel or Google Sheets, then save it as CSV **under the same name**.
-4. **Send it back**: in the same folder, *Add file* → *Upload files*, drop the file, write a short
-   message ("counting A done"), then *Commit changes*.
-5. Without Excel: open the `.csv` file on GitHub, click the pencil icon, type each number after the
-   last comma of its row (`...in cell F5?,` then your number), then *Commit changes*. You can stop and
-   come back later.
-6. If something gets stuck, send a screenshot to Cedrick.
-
 ---
 
 ## Appendix A. Text submitted to the course spreadsheet (verbatim)
