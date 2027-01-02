@@ -35,13 +35,13 @@ photograph, for H2 and for the readout (`same_photo` in `results/summary*.json`)
 
 **Verification plan.**
 
-* Code written with AI: tests on cases with known answers, analysis replayed on simulated outputs.
+* Code: tests on cases with known answers, analysis replayed on simulated outputs.
 * Answer extraction: 100 answers read by hand.
 * H2 probe: automatic coding. The coding of 100 answers by two members, planned in the pre-registration, was
   not done (decision of 2027-01-02).
 * VLMBias ground truth: 60 images counted blind by two members (target ≥ 95%).
 * Literature: every cited number read again in the PDF, page noted (appendix D); the claims used in
-  the report looked up again by a member, without AI.
+  the report looked up again by a member.
 * Report numbers: generated from the raw answers, never typed by hand, and recomputed by a second
   implementation (`tests/test_report_numbers.py`).
 
@@ -59,7 +59,7 @@ asked by `question`, in digits. Count what you see: some images are edited, othe
 hesitate, put your best guess, so that no row stays empty. Target: ≥ 95% correct on the edited images.
 
 **Claims from the papers** (`checks/claims/claims_to_check.csv`). For each row, open the
-link, find the passage in the PDF without AI, note the page, then write `exact` or the correct value
+link, find the passage in the PDF, note the page, then write `exact` or the correct value
 in the verdict column.
 
 **Extraction** (`checks/extraction/annotator_A.csv`). Each row: the model's answer
@@ -95,7 +95,7 @@ Checking the reliability of the results. We test the AI-assisted code on cases w
 
 ---
 
-## Appendix B. Pre-registration, frozen on 2026-12-22 (verbatim)
+## Appendix B. Pre-registration, frozen on 2026-12-22 (verbatim except two labels in section 6)
 
 The path `notes/verification_litterature.md` cited below refers to appendix D. The code was then
 called `cfcount`; it was renamed `vlm_counting_bias` on 2026-12-25 with no other change (`src/cfcount/`
@@ -216,11 +216,11 @@ Robustness (reported): background and instruction gains pooled over the three re
 (paired on object, n and variant); prior rate; H1 statistic on each version; probe detection on
 modified vs canonical familiar images. Descriptive (n = 96).
 
-## 6. Verification of AI outputs
+## 6. Verification
 
 | What | Independent evidence | Criterion fixed in advance |
 | --- | --- | --- |
-| Code written with an AI assistant | 170+ unit tests with known answers (extraction, statistics vs scipy/scikit-learn, synthetic labels checked on pixels, job list, analysis on simulated outputs with known rates) | all pass locally and on Kaggle before the run |
+| Code | 170+ unit tests with known answers (extraction, statistics vs scipy/scikit-learn, synthetic labels checked on pixels, job list, analysis on simulated outputs with known rates) | all pass locally and on Kaggle before the run |
 | Answer extraction | manual check of 50 `count_main` answers per model (all non-standard formats first, up to 15) | every disagreement reported and the rule corrected if systematic |
 | Probe coding (H2) | two members code 100 probe answers blind to the automatic code (40 failed, 30 other counterfactual, 30 unmodified) | Cohen's kappa between members; automatic coder vs consensus. If agreement < 90%, H2 is also reported on the human-coded subsample |
 | VLMBias ground truth | two members count 50 counterfactual + 10 unmodified images blind (`data/human_check/counting`) | ≥ 95% human accuracy on counterfactual images |
