@@ -1,0 +1,180 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{unicode-math}
+\setmainfont{texgyrepagella}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+  ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\setmathfont{latinmodern-math.otf}
+\usepackage[french]{babel}
+\frenchsetup{StandardItemLabels=true, AutoSpacePunctuation=false}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs,tabularx,enumitem,array}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+\emergencystretch=2em
+\usepackage{xurl}
+\renewcommand{\arraystretch}{1.15}
+
+\title{\textbf{Échec d'arbitrage ou cécité perceptive ?}\\[2pt]
+\large Le conflit entre a priori linguistique et preuve visuelle dans le comptage contrefactuel des
+petits modèles vision-langage}
+\author{\normalsize Proposition de projet de recherche\\
+\normalsize Cours NLP et LLM (MDC\_53607\_EP), Master Data Science, École polytechnique}
+\date{\normalsize 13 décembre 2026\vspace{-0.6em}}
+
+\begin{document}
+\maketitle
+
+\section*{Résumé}
+Devant l'image retouchée d'un chien à cinq pattes, un modèle vision-langage (VLM) répond le plus
+souvent quatre. VLMBias et CounterCount montrent que ces erreurs reproduisent le nombre appris par la
+langue. Reste à savoir pourquoi : le modèle ne voit-il pas la patte en trop, ou la voit-il sans en
+tenir compte ? Nooralahzadeh et al.\ (2026) penchent pour la seconde explication sur la couleur et la
+taille, mais pas sur le comptage. Nous posons la question pour Qwen3-VL-2B et Qwen3-VL-4B, en
+combinant des tests comportementaux sur VLMBias, des sondes linéaires et une lecture couche par
+couche des logits (logit lens), en inférence seule sur un GPU T4.
+
+\section{Motivation}
+Un VLM associe un encodeur d'images à un modèle de langage. Quand l'image et les régularités du texte
+concordent, on ne sait pas laquelle des deux sources le modèle a utilisée. Les images contrefactuelles
+cassent cette concordance : sur un chien à cinq pattes, la réponse visuelle est 5 et la réponse
+apprise par la langue est 4, ce qui rend le recours à l'a priori directement observable.
+
+Distinguer les deux explications a une portée pratique. Un défaut de perception appelle une meilleure
+entrée visuelle (résolution, recadrage) ; un défaut d'arbitrage appelle une intervention sur la façon
+dont le modèle combine image et texte, par la consigne ou sur ses activations.
+
+\section{Travaux liés}
+\textbf{VLMBias} (Vo et al., ICLR 2026) construit des images contrefactuelles de sujets familiers dans
+sept domaines. Cinq modèles commerciaux réussissent les images non modifiées à 100\,\% mais tombent à
+17,05\,\% sur les contrefactuels, et 75,70\,\% de leurs réponses sont la réponse biaisée attendue.
+Retirer l'arrière-plan apporte 21,09 points. Le jeu, sous licence MIT, est la base de notre protocole.
+
+\textbf{CounterCount} (Alzahrani et al., 2026) passe sur 16 VLM de 91,6\,\% de précision sur images
+factuelles à 49,5\,\% sur contrefactuelles, et la plupart des erreurs redonnent le nombre canonique.
+L'information visuelle utile est en partie présente dans les activations.
+
+\textbf{Arbitration Failure} (Nooralahzadeh et al., 2026) montre, sur des conflits de couleur et de
+taille, que les attributs visuels sont décodables linéairement (AUC supérieure à 0,86) aussi bien
+quand le modèle répond juste que quand il se trompe, et que l'écart de logits à la dernière couche
+prédit l'issue ($\rho = 0{,}847$). Le comptage n'y est pas étudié.
+
+\textbf{VLMs are Blind} (Rahmanzadehgervi et al., 2024) montre que des tâches visuelles simples, sur
+des images générées par programme dont la réponse est exacte par construction, mettent les VLM en
+défaut ; nous reprenons ce principe pour un jeu de contrôle.
+
+\section{Question et hypothèses}
+\textbf{Question.} Chez Qwen3-VL-2B et 4B, l'échec de comptage sur images contrefactuelles vient-il
+d'un défaut de perception (le nombre réel n'est pas encodé) ou d'un défaut d'arbitrage (il est
+encodé, puis supplanté par l'a priori dans les dernières couches) ?
+
+\textbf{Notations.} Pour la question $i$ : $y_i$ la bonne réponse, $b_i$ la réponse attendue sous
+l'a priori, $s_i = 2y_i - b_i$ l'erreur symétrique (pour un chien à 5 pattes, $b_i = 4$ et
+$s_i = 6$). À la couche $\ell$, la lecture logit lens donne des logits $z_i^{(\ell)}$ et l'écart
+$g_i(\ell) = z_i^{(\ell)}[y_i] - z_i^{(\ell)}[b_i]$ : positif, la réponse visuelle domine ; négatif,
+l'a priori domine.
+
+\begin{itemize}
+  \item \textbf{H1, les erreurs suivent l'a priori.} Parmi les réponses égales à $b_i$ ou à $s_i$, la
+  part de $b_i$ dépasse 0,75 et le test binomial unilatéral rejette l'égalité. Réfutée si
+  l'intervalle de confiance reste dans $[0{,}45 ; 0{,}55]$.
+  \item \textbf{H2, le nombre réel est encodé même quand la réponse est fausse.} Une sonde linéaire sur
+  les états cachés des tokens d'image distingue images canoniques et contrefactuelles avec une AUC
+  supérieure à 0,80, à $\pm 0{,}05$ près entre questions réussies et échouées. Réfutée si l'AUC sur les
+  échecs est inférieure d'au moins 0,10.
+  \item \textbf{H3, l'a priori l'emporte tard.} Plus de la moitié des échecs présentent un croisement,
+  c'est-à-dire $\max_{\ell<L} g_i(\ell) > 0$ et $g_i(L) < 0$. Réfutée si $g_i(\ell)$ reste négatif à toutes les
+  couches pour la majorité des échecs.
+  \item \textbf{H4, nommer le sujet renforce l'a priori.} Écrire le nom du sujet dans l'image
+  (sous-ensemble \texttt{withtitle}) baisse la précision, en comparaison appariée.
+\end{itemize}
+
+\section{Méthode}
+\textbf{Données.} Jeu \texttt{anvo25/vlms-are-biased} (licence MIT), questions de comptage
+uniquement.
+
+\begin{center}
+\begin{tabularx}{0.9\linewidth}{l r L}
+\toprule
+Sous-ensemble & Questions & Rôle \\
+\midrule
+\texttt{main} & 2\,784 & images contrefactuelles, référence (H1 à H3) \\
+\texttt{withtitle} & 2\,784 & mêmes images avec le nom du sujet (H4) \\
+\texttt{remove\_background\_q1q2} & 2\,784 & mêmes images sans arrière-plan \\
+\texttt{original} & 458 & images non modifiées \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+S'y ajoute un jeu de contrôle d'environ 100 paires d'images générées par programme (grilles, drapeaux
+simples), version canonique et version modifiée produites par le même code.
+
+\textbf{Modèles.} Qwen3-VL-2B-Instruct et Qwen3-VL-4B-Instruct (Apache-2.0), en fp16 sur un T4 de
+16\,Go. Leurs poids ouverts donnent accès aux états cachés de chaque couche.
+
+\textbf{Comportement (H1, H4).} Décodage glouton, réponse demandée entre accolades (par exemple
+\{5\}) puis extraite par une expression régulière ; une réponse illisible compte comme une erreur.
+Conditions sur les mêmes questions : référence, sujet nommé, arrière-plan retiré, résolution
+augmentée, consigne de se fier à l'image.
+
+\textbf{Sondes (H2).} Moyenne des états cachés sur les tokens d'image, par couche ; régression
+logistique L2 ; entraînement et test sur des sujets disjoints ; tâche de contrôle à étiquettes
+permutées (Hewitt et Liang, 2019) ; évaluation aussi sur le jeu de contrôle, pour écarter une sonde
+qui lirait des traces de retouche plutôt que le nombre.
+
+\textbf{Lecture couche par couche (H3).} La réponse est amorcée par l'accolade ouvrante, de sorte que
+le token suivant soit le chiffre. À cette position, la normalisation finale et la matrice de sortie
+sont appliquées à l'état caché de chaque couche. L'analyse du croisement porte sur la seconde moitié
+du réseau, où cette lecture est la plus fiable (Belrose et al., 2023).
+
+\textbf{Statistiques.} Intervalles à 95\,\% par bootstrap (10\,000 tirages, appariement conservé),
+test binomial pour H1, McNemar pour les comparaisons de conditions, correction de Holm sur H1 à H3.
+Absence d'effet conclue seulement si l'intervalle tient dans une marge fixée à l'avance ($\pm 2$
+points de précision, $\pm 0{,}05$ d'AUC). Seuils fixés avant toute expérience complète.
+
+\section{Vérification des sorties de l'IA}
+\begin{center}
+\begin{tabularx}{\linewidth}{l L L}
+\toprule
+Élément vérifié & Preuve indépendante & Critère \\
+\midrule
+Réponses des modèles & vérité terrain de VLMBias & taux de réponses illisibles rapporté \\
+Extraction des réponses & relecture manuelle de 50 réponses par modèle & aucune erreur, sinon correction et nouvelle relecture \\
+Images du jeu & deux membres comptent 50 images à l'aveugle & au moins 95\,\% de précision humaine \\
+Sonde (H2) & étiquettes permutées et jeu de contrôle & sonde performante sans trace de retouche \\
+Logit lens (H3) & signe de $g_i(L)$ face à la réponse produite & accord sur au moins 95\,\% des questions \\
+Code écrit avec assistance & tests sur des cas à réponse connue & tous les tests passent avant les runs \\
+Littérature citée & relecture des articles & chaque chiffre retrouvé dans l'article \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Résultats attendus}
+\begin{enumerate}
+  \item Une mesure du biais pour Qwen3-VL-2B et 4B sur VLMBias.
+  \item Un test de l'hypothèse d'échec d'arbitrage sur le comptage : confirmée, elle s'étend au-delà
+  de la couleur et de la taille ; réfutée, le comptage en marque la limite.
+  \item Une classification des échecs, question par question, en perceptifs et d'arbitrage.
+\end{enumerate}
+
+\section*{Références}
+\sloppy
+\small
+\begin{itemize}
+  \item Vo, A., Nguyen, K.-N., Taesiri, M. R., Dang, V. T., Nguyen, A. T. et Kim, D. Vision Language
+  Models are Biased. ICLR 2026. arXiv:2505.23941.
+  \item Alzahrani, R., Bin Hemid, B., Alshanqiti, H., Alyafeai, Z., Gavrikov, P., Ghanem, B. et
+  Eldesokey, A. CounterCount: Diagnosing Knowledge Bias in How Vision-Language Models Count
+  Attributes. 2026. arXiv:2605.17826.
+  \item Nooralahzadeh, F., Rohanian, O., Zhang, Y., Fürst, J. et Stockinger, K. Arbitration Failure,
+  Not Perceptual Blindness: How Vision-Language Models Resolve Visual-Linguistic Conflicts. 2026.
+  arXiv:2604.09364.
+  \item Rahmanzadehgervi, P. et al. Vision language models are blind. 2024. arXiv:2407.06581.
+  \item Hewitt, J. et Liang, P. Designing and Interpreting Probes with Control Tasks. EMNLP 2019.
+  arXiv:1909.03368.
+  \item Belrose, N. et al. Eliciting Latent Predictions from Transformers with the Tuned Lens. 2023.
+  arXiv:2303.08112.
+  \item Qwen. Fiches Qwen3-VL-2B-Instruct et Qwen3-VL-4B-Instruct, Hugging Face.
+\end{itemize}
+\end{document}

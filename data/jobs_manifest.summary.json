@@ -1,0 +1,18 @@
+{
+  "n_jobs": 8811,
+  "hash": "f3e1fdefcf85be1e",
+  "per_condition": {
+    "count_instr": 1200,
+    "count_main": 1992,
+    "count_nobg": 1200,
+    "count_orig": 163,
+    "count_title": 1992,
+    "id_cf": 600,
+    "id_orig": 163,
+    "probe_cf": 600,
+    "probe_orig": 157,
+    "q3_cf": 600,
+    "synth_count": 96,
+    "synth_probe": 48
+  }
+}

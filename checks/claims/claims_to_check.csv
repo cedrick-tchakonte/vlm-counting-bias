@@ -1,0 +1,14 @@
+claim,paper,link,page,verdict (exact or correct value),comment
+17.05% correct counting answers on the edited images (5 commercial models),VLMs are Biased,https://arxiv.org/abs/2505.23941,7,exact,Table 2
+100% correct answers on the unedited images,VLMs are Biased,https://arxiv.org/abs/2505.23941,7,exact,Table 2
+75.70% of the answers are the expected biased answer,VLMs are Biased,https://arxiv.org/abs/2505.23941,7,exact,Figure 4
+Writing the subject's name in the image: 4.49 points lower,VLMs are Biased,https://arxiv.org/abs/2505.23941,27,exact,Table 9
+Removing the background: 21.09 points higher,VLMs are Biased,https://arxiv.org/abs/2505.23941,1,exact,Abstract
+"A leading yes/no question (""Is this an animal with 4 legs?"") is already tested",VLMs are Biased,https://arxiv.org/abs/2505.23941,9,exact,Table 3
+"Classifiers trained on the last language layer of a small model still tell 4 legs from 5 (89.08%), while the model itself is at chance (49.71%)",VLMs are Biased,https://arxiv.org/abs/2505.23941,25,exact,Table 8
+"16 models; 91.6% on normal images, 49.5% on edited images",CounterCount,https://arxiv.org/abs/2605.17826,1,exact,abstract
+About 77% of the errors give the usual number again,CounterCount,https://arxiv.org/abs/2605.17826,5,exact,
+"Qwen3-VL-4B is tested, Qwen3-VL-2B is not",CounterCount,https://arxiv.org/abs/2605.17826,22,exact,Figure 14
+"The evidence needed to count correctly is ""partially available but underused""",CounterCount,https://arxiv.org/abs/2605.17826,8,exact,
+"Only colour and size are studied, on models from 7B to 72B",Arbitration Failure,https://arxiv.org/abs/2604.09364,3,exact,Section 3 
+Simple visual tasks: 58.07% correct answers on average,VLMs are Blind,https://arxiv.org/abs/2407.06581,1,exact,abstract

@@ -1,0 +1,28 @@
+.venv/
+.ipynb_checkpoints/
+CLAUDE.md
+.claude/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+.DS_Store
+
+# LaTeX build files
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.fdb_latexmk
+report/*.fls
+report/*.log
+report/*.nav
+report/*.out
+report/*.snm
+report/*.synctex.gz
+report/*.toc
+
+# Not on GitHub: answer keys of the blind human checks (scored locally) and the papers
+# (on arXiv)
+data/human_check/*/_answer_key*
+papers/*.pdf
+presentation/
