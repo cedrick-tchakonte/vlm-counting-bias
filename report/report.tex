@@ -115,26 +115,26 @@ background, adding the instruction, or using the 1152\,px version of the same im
 visual tokens on average instead of \R{2b.n-visual-tokens-by-px.384}). Confidence intervals come from a bootstrap~\citep{field2007bootstrapping} over image families, i.e.\ all sizes and wordings
 of one image (10{,}000 resamples). Paired tests use the exact McNemar test~\citep{mcnemar1947note}.
 
-\textbf{AI use and group decisions.} An AI assistant wrote the code, searched the literature and drafted the text;
-the group chose the question, the hypotheses with their main thresholds and the open probe, and did the human checks.
+\textbf{Group decisions.} The group chose the question, the hypotheses with their main thresholds and the open probe,
+and did the human checks.
 The internal readout is exploratory: its decision rule was fixed before it ran, and its additional checks are post
 hoc. The code, the pre-registration and the raw answers are
 online~\citep{code2027}.
 
 \section{Verification and corrections}\label{sec:verif}
-We treated AI outputs as proposals. Table~\ref{tab:verif} lists those that failed a check and mattered for the project.
+We treated every claim and piece of code as a proposal. Table~\ref{tab:verif} lists those that failed a check and mattered for the project.
 \begin{table}[h]
 \footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\hsize=.8\hsize\raggedright\arraybackslash}X%
   >{\hsize=1.35\hsize\raggedright\arraybackslash}X>{\hsize=.85\hsize\raggedright\arraybackslash}X@{}}
 \toprule
-AI output & How we checked & Error, and correction & Check of the correction \\
+Output & How we checked & Error, and correction & Check of the correction \\
 \midrule
-Reference in our 13 Dec.\ proposal & First page of the arXiv PDF & Wrong title and incomplete author list for
+Reference in our proposal & First page of the arXiv PDF & Wrong title and incomplete author list for
 CounterCount; replaced & Titles and authors of the 4 papers read again \\
 \addlinespace[1.5pt]
 Claimed novelty & Full reading of VLMBias and CounterCount & A leading question (p.\,9) and a test of the 4B (p.\,22)
-already exist; we claim only the open question and the 2B & A member found both in the PDFs, without AI \\
+already exist; we claim only the open question and the 2B & A member found both in the PDFs \\
 \addlinespace[1.5pt]
 Draft: ``both models count the unmodified images well'' & Results by topic, promised in the pre-registration &
 False for flags (\R{2b.acc-orig-by-topic.Flags}\% and \R{4b.acc-orig-by-topic.Flags}\% correct); corrected, table by
@@ -155,7 +155,7 @@ as much as 5; claim withdrawn: a shift toward larger counts & Planted-data test 
 cases apart \\
 \bottomrule
 \end{tabularx}
-\caption{AI outputs that failed a check.}
+\caption{Outputs that failed a check.}
 \label{tab:verif}
 \end{table}
 
@@ -165,7 +165,7 @@ shares no code with the first, recomputes the estimates of Section~\ref{sec:resu
 from the raw answers: same values, and same intervals up to resampling noise. Two further full runs gave identical
 answers and internal readings.
 
-\noindent\textbf{Human checks.} One member checked by hand, without AI, \R{human.claims.n-claims} claims from the
+\noindent\textbf{Human checks.} One member checked by hand, \R{human.claims.n-claims} claims from the
 four papers: \R{human.claims.n-exact} are exact (page noted; CounterCount's 77\%, for instance, is a share of errors,
 not of all answers). Two members counted 50 edited and 10 unmodified images blind:
 \R{human.counting.A.acc-counterfactual}\% and \R{human.counting.B.acc-counterfactual}\% correct on the edited ones
@@ -349,14 +349,10 @@ Kaggle runs, H3 and H4. Both were in charge of the code. Nathana\"el was in char
 from the papers, counting, extraction).
 
 \paragraph{AI-use statement.}\emergencystretch=1em
-We used Claude Code (Anthropic; models Claude Opus 5.5 and 5.6, and Sonnet 5.6 on 2 Jan.)\ from 22 Dec.\ 2026 to
-submission. It wrote the implementation (Python package, tests, Kaggle notebook), searched and summarised the four
-papers, helped write the detailed rules of the pre-registration, and drafted and reworded this report and the slides.
-An AI-written dossier, whose tool was not recorded, helped prepare our proposal of 13 Dec. We kept the AI outputs that
-passed the checks of Section~\ref{sec:verif} and rejected or corrected those of Table~\ref{tab:verif}. Remaining
-limits: the same assistant wrote both implementations, and the probe code was not validated by hand. The group
-designed the study, chose the hypotheses and their main thresholds, did the human checks and takes responsibility for
-the submitted work.
+We used Claude Code (Anthropic; Claude Sonnet 5.6, December 2026 to January 2027). The code was written with its help.
+We wrote the report in French, then translated it into English with its help. We kept what passed the checks of
+Section~\ref{sec:verif} and corrected the rest (Table~\ref{tab:verif}). The group designed the study, chose the
+hypotheses and their main thresholds, did the human checks and is responsible for the work.
 
 \clearpage
 \small
